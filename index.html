@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>فرم گزارش هفتگی شاگرد (Check-in)</title>
+  
+  <!-- فونت Vazirmatn از Google Fonts برای خوانایی عالی فارسی -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            vazir: ['Vazirmatn', 'sans-serif'],
+          },
+          colors: {
+            slateDark: '#0f172a',
+            cardDark: '#1e293b',
+            emeraldAccent: '#10b981',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Vazirmatn', sans-serif;
+      background-color: #0b1120;
+      color: #f8fafc;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    /* استایل سفارشی برای اسلایدر درصد و ساعت خواب */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 100%;
+      height: 8px;
+      background: #334155;
+      border-radius: 999px;
+      outline: none;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 24px;
+      height: 24px;
+      background: #10b981;
+      border: 3px solid #0b1120;
+      border-radius: 50%;
+      cursor: pointer;
+      box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:active {
+      transform: scale(1.15);
+    }
+
+    /* انیمیشن نرم برای مودال پیش‌نمایش */
+    .modal-enter {
+      animation: fadeInScale 0.2s ease-out forwards;
+    }
+    @keyframes fadeInScale {
+      from { opacity: 0; transform: scale(0.96); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    /* استایل انتخاب دکمه‌های رادیویی سفارشی */
+    .option-card input:checked + div {
+      border-color: #10b981;
+      background-color: rgba(16, 185, 129, 0.12);
+      color: #ecfdf5;
+    }
+    .option-card input:checked + div .indicator-dot {
+      border-color: #10b981;
+      background-color: #10b981;
+    }
+  </style>
+</head>
+<body class="min-h-screen py-6 px-3 sm:px-6 lg:px-8 antialiased selection:bg-emerald-500 selection:text-white">
+
+  <div class="max-w-2xl mx-auto">
+    
+    <!-- هدر اصلی -->
+    <header class="text-center mb-7">
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold mb-3">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+        گزارش پیشرفت هفتگی
+      </div>
+      <h1 class="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
+        فرم گزارش هفتگی شاگرد <span class="text-emerald-400 font-bold">(Check-in)</span>
+      </h1>
+      <p class="text-slate-400 text-sm sm:text-base mt-2">
+        برای تنظیم دقیق برنامه تمرینی و تغذیه هفته آینده
+      </p>
+    </header>
+
+    <!-- پیام خطای اعتبارسنجی (جایگزین alert) -->
+    <div id="validationToast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md bg-rose-600 text-white px-4 py-3 rounded-xl shadow-2xl border border-rose-400 flex items-center gap-3 text-sm font-medium">
+      <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+      <span id="validationToastText">لطفاً فیلدهای الزامی را تکمیل کنید.</span>
+    </div>
+
+    <!-- فرم اصلی -->
+    <form id="checkinForm" class="space-y-5" novalidate>
+
+      <!-- بخش ۱: مشخصات پایه -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-800">
+          <span class="flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 text-sm font-bold">۱</span>
+          <h2 class="text-lg font-bold text-white">مشخصات پایه</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div class="sm:col-span-2">
+            <label for="clientName" class="block text-sm font-medium text-slate-300 mb-1.5">
+              نام و نام خانوادگی <span class="text-rose-400">*</span>
+            </label>
+            <input type="text" id="clientName" required placeholder="مثال: علی رضایی"
+              class="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition">
+          </div>
+
+          <div>
+            <label for="reportDate" class="block text-sm font-medium text-slate-300 mb-1.5">تاریخ گزارش</label>
+            <input type="text" id="reportDate" placeholder="مثال: ۱۴۰۵/۰۹/۲۶"
+              class="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition">
+          </div>
+
+          <div>
+            <label for="weekNumber" class="block text-sm font-medium text-slate-300 mb-1.5">هفته چندم برنامه هستید؟</label>
+            <input type="number" id="weekNumber" min="1" max="100" value="1"
+              class="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition">
+          </div>
+        </div>
+
+        <div class="mt-5">
+          <label class="block text-sm font-medium text-slate-300 mb-2">هدف فعلی شما</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="goal" value="افزایش حجم / وزن" class="sr-only" checked>
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center gap-2.5 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-4 h-4 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">افزایش حجم / وزن</span>
+              </div>
+            </label>
+
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="goal" value="کاهش چربی / وزن" class="sr-only">
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center gap-2.5 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-4 h-4 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">کاهش چربی / وزن</span>
+              </div>
+            </label>
+
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="goal" value="حفظ وضعیت و فرم‌دهی" class="sr-only">
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center gap-2.5 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-4 h-4 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">حفظ وضعیت و فرم‌دهی</span>
+              </div>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- بخش ۲: وزن و تغییرات ظاهری -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-800">
+          <span class="flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 text-sm font-bold">۲</span>
+          <h2 class="text-lg font-bold text-white">وزن و تغییرات ظاهری</h2>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label for="startWeight" class="block text-sm font-medium text-slate-300 mb-1.5">وزن ابتدای هفته (کیلوگرم)</label>
+            <input type="number" step="0.1" id="startWeight" placeholder="مثال: 75.0"
+              class="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition">
+          </div>
+
+          <div>
+            <label for="currentWeight" class="block text-sm font-medium text-slate-300 mb-1.5">وزن فعلی این هفته (کیلوگرم)</label>
+            <input type="number" step="0.1" id="currentWeight" placeholder="مثال: 75.5"
+              class="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition">
+          </div>
+        </div>
+
+        <!-- نمایش خودکار تغییر وزن -->
+        <div id="weightDiffBox" class="mt-4 rounded-xl bg-slate-950/80 border border-slate-800 p-3.5 flex items-center justify-between">
+          <span class="text-sm text-slate-400">میزان تغییر وزن این هفته:</span>
+          <span id="weightDiffValue" class="text-sm font-bold text-slate-400" dir="ltr">—</span>
+        </div>
+
+        <div class="mt-5">
+          <label class="block text-sm font-medium text-slate-300 mb-2">وضعیت عکس‌های چک‌آپ</label>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="photos" value="ارسال شد (با نور و زاویه ثابت)" class="sr-only" checked>
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center gap-2.5 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-4 h-4 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">ارسال شد (با نور و زاویه ثابت)</span>
+              </div>
+            </label>
+
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="photos" value="این هفته نوبت عکس نبود" class="sr-only">
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center gap-2.5 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-4 h-4 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">این هفته نوبت عکس نبود</span>
+              </div>
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- بخش ۳: پایبندی به برنامه تغذیه -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-800">
+          <span class="flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 text-sm font-bold">۳</span>
+          <h2 class="text-lg font-bold text-white">پایبندی به برنامه تغذیه</h2>
+        </div>
+
+        <div class="mb-5">
+          <div class="flex items-center justify-between mb-2">
+            <label for="nutritionSlider" class="text-sm font-medium text-slate-300">درصد پایبندی به کالری و ماکروها</label>
+            <span id="nutritionBadge" class="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-bold text-sm" dir="ltr">80%</span>
+          </div>
+          <input type="range" id="nutritionSlider" min="0" max="100" step="5" value="80">
+          <div class="flex justify-between text-xs text-slate-500 mt-1.5" dir="ltr">
+            <span>0%</span>
+            <span>50%</span>
+            <span>100%</span>
+          </div>
+        </div>
+
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-slate-300 mb-2">وضعیت اشتها در طول هفته</label>
+          <div class="grid grid-cols-3 gap-2.5">
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="appetite" value="کم" class="sr-only">
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center justify-center gap-2 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-3.5 h-3.5 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">کم</span>
+              </div>
+            </label>
+
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="appetite" value="عادی" class="sr-only" checked>
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center justify-center gap-2 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-3.5 h-3.5 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">عادی</span>
+              </div>
+            </label>
+
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="appetite" value="زیاد" class="sr-only">
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center justify-center gap-2 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-3.5 h-3.5 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">زیاد</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="nutritionChallenge" class="block text-sm font-medium text-slate-300 mb-1.5">بیشترین چالش تغذیه این هفته (اختیاری)</label>
+          <textarea id="nutritionChallenge" rows="2" placeholder="مثلاً: کم آوردن پروتئین، خوردن غذای بیرون، مهمانی..."
+            class="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition resize-none"></textarea>
+        </div>
+      </section>
+
+      <!-- بخش ۴: پایبندی به برنامه تمرین و کیفیت جلسات -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-800">
+          <span class="flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 text-sm font-bold">۴</span>
+          <h2 class="text-lg font-bold text-white">پایبندی به تمرین و کیفیت جلسات</h2>
+        </div>
+
+        <div class="mb-5">
+          <label for="sessionsCompleted" class="block text-sm font-medium text-slate-300 mb-1.5">تعداد جلسات انجام‌شده در هفته (۰ تا ۷)</label>
+          <select id="sessionsCompleted"
+            class="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition">
+            <option value="0">۰ جلسه (استراحت کامل / بدون تمرین)</option>
+            <option value="1">۱ جلسه</option>
+            <option value="2">۲ جلسه</option>
+            <option value="3">۳ جلسه</option>
+            <option value="4">۴ جلسه</option>
+            <option value="5" selected>۵ جلسه</option>
+            <option value="6">۶ جلسه</option>
+            <option value="7">۷ جلسه</option>
+          </select>
+        </div>
+
+        <div class="mb-4">
+          <label class="block text-sm font-medium text-slate-300 mb-2">کیفیت تمرین و پیشرفت وزنه‌ها</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="workoutQuality" value="عالی و رو به رشد" class="sr-only" checked>
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center gap-2.5 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-4 h-4 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">عالی و رو به رشد</span>
+              </div>
+            </label>
+
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="workoutQuality" value="متوسط و ثابت" class="sr-only">
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center gap-2.5 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-4 h-4 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">متوسط و ثابت</span>
+              </div>
+            </label>
+
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="workoutQuality" value="افت انرژی یا وزنه" class="sr-only">
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center gap-2.5 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-4 h-4 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">افت انرژی یا وزنه</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label for="workoutChallenge" class="block text-sm font-medium text-slate-300 mb-1.5">آیا در اجرای حرکتی یا شلوغی دستگاه مشکل داشتید؟ (اختیاری)</label>
+          <textarea id="workoutChallenge" rows="2" placeholder="نام حرکت یا دستگاه مورد نظر را بنویسید..."
+            class="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition resize-none"></textarea>
+        </div>
+      </section>
+
+      <!-- بخش ۵: ریکاوری، خواب و وضعیت عمومی بدن -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-800">
+          <span class="flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 text-sm font-bold">۵</span>
+          <h2 class="text-lg font-bold text-white">ریکاوری، خواب و وضعیت عمومی</h2>
+        </div>
+
+        <div class="mb-5">
+          <div class="flex items-center justify-between mb-2">
+            <label for="sleepSlider" class="text-sm font-medium text-slate-300">میانگین ساعت خواب شبانه</label>
+            <span id="sleepBadge" class="px-3 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-bold text-sm">۷.۵ ساعت</span>
+          </div>
+          <input type="range" id="sleepSlider" min="3" max="12" step="0.5" value="7.5">
+          <div class="flex justify-between text-xs text-slate-500 mt-1.5" dir="ltr">
+            <span>3h</span>
+            <span>7.5h</span>
+            <span>12h</span>
+          </div>
+        </div>
+
+        <div class="mb-5">
+          <label class="block text-sm font-medium text-slate-300 mb-2">کیفیت خواب و سرحالی در طول روز</label>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="sleepQuality" value="خوب" class="sr-only" checked>
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center justify-center gap-2 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-3.5 h-3.5 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">خوب</span>
+              </div>
+            </label>
+
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="sleepQuality" value="متوسط" class="sr-only">
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center justify-center gap-2 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-3.5 h-3.5 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">متوسط</span>
+              </div>
+            </label>
+
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="sleepQuality" value="خسته و کم‌انرژی" class="sr-only">
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center justify-center gap-2 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-3.5 h-3.5 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">خسته و کم‌انرژی</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium text-slate-300 mb-2">وضعیت کوفتگی و مفاصل</label>
+          <div class="grid grid-cols-1 gap-2.5">
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="soreness" value="کوفتگی طبیعی عضله" class="sr-only" checked>
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center gap-2.5 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-4 h-4 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">کوفتگی طبیعی عضله</span>
+              </div>
+            </label>
+
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="soreness" value="خستگی زیاد مداوم" class="sr-only">
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center gap-2.5 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-4 h-4 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">خستگی زیاد مداوم</span>
+              </div>
+            </label>
+
+            <label class="option-card cursor-pointer">
+              <input type="radio" name="soreness" value="درد مفصل یا فشار غیرعادی" class="sr-only">
+              <div class="border border-slate-700 bg-slate-950/50 rounded-xl p-3 flex items-center gap-2.5 text-sm text-slate-300 transition hover:border-slate-500">
+                <span class="indicator-dot w-4 h-4 rounded-full border-2 border-slate-500 shrink-0 transition"></span>
+                <span class="font-medium">درد مفصل یا فشار غیرعادی</span>
+              </div>
+            </label>
+          </div>
+
+          <!-- فیلد شرطی محل درد -->
+          <div id="painLocationWrapper" class="hidden mt-3">
+            <label for="painLocation" class="block text-sm font-medium text-amber-400 mb-1.5">دقیقاً کجا احساس درد یا فشار دارید؟</label>
+            <input type="text" id="painLocation" placeholder="مثال: سرشانه چپ، زانوی راست، گودی کمر..."
+              class="w-full bg-slate-950/70 border border-amber-500/50 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-amber-400 focus:ring-1 focus:ring-amber-400 transition">
+          </div>
+        </div>
+      </section>
+
+      <!-- بخش ۶: پیام برای مربی -->
+      <section class="bg-slate-900/90 border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-xl">
+        <div class="flex items-center gap-2.5 mb-4 pb-3 border-b border-slate-800">
+          <span class="flex items-center justify-center w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 text-sm font-bold">۶</span>
+          <h2 class="text-lg font-bold text-white">پیام برای مربی</h2>
+        </div>
+        <textarea id="clientMessage" rows="3" placeholder="هر نکته، سؤال، تغییر برنامه روزانه یا درخواستی برای هفته آینده دارید اینجا بنویسید..."
+          class="w-full bg-slate-950/70 border border-slate-700 rounded-xl px-4 py-3 text-white placeholder-slate-500 focus:outline-none focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 transition resize-none"></textarea>
+      </section>
+
+      <!-- دکمه‌های عملیاتی اصلی -->
+      <div class="pt-2 space-y-3">
+        <button type="submit"
+          class="w-full bg-emerald-500 hover:bg-emerald-400 active:scale-[0.99] text-slate-950 font-extrabold text-base sm:text-lg py-4 px-6 rounded-2xl shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          آماده‌سازی گزارش برای ارسال به مربی
+        </button>
+
+        <button type="button" id="resetBtn"
+          class="w-full bg-slate-800/80 hover:bg-slate-800 text-slate-300 font-medium text-sm py-3 px-6 rounded-xl border border-slate-700 transition">
+          پاک کردن فرم و شروع دوباره
+        </button>
+      </div>
+    </form>
+
+    <!-- بخش راهنمای کوتاه تنظیمات مربی -->
+    <footer class="mt-8 bg-slate-900/50 border border-slate-800/80 rounded-2xl p-4 text-xs text-slate-400 leading-relaxed">
+      <div class="font-bold text-slate-300 mb-1">💡 راهنمای تنظیمات مربی:</div>
+      <p>
+        برای اینکه دکمه‌های «ارسال در واتساپ» و «ارسال در تلگرام» مستقیماً به پیوی خودتان باز شوند، کافیست فایل را در ویرایشگر باز کرده و مقدارهای
+        <code class="text-emerald-400 bg-slate-950 px-1.5 py-0.5 rounded" dir="ltr">COACH_WHATSAPP</code> (مثلاً <code dir="ltr">989123456789</code>) و
+        <code class="text-emerald-400 bg-slate-950 px-1.5 py-0.5 rounded" dir="ltr">COACH_TELEGRAM</code> (مثلاً <code dir="ltr">your_username</code>)
+        را در بخش جاوااسکریپت پایین فایل تنظیم کنید.
+      </p>
+    </footer>
+  </div>
+
+  <!-- مودال پیش‌نمایش و ارسال گزارش -->
+  <div id="previewModal" class="hidden fixed inset-0 z-50 bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-3 sm:p-5">
+    <div class="modal-enter bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-lg max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      
+      <!-- هدر مودال -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-slate-800 bg-slate-900/95">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+          <h3 class="text-base sm:text-lg font-bold text-white">پیش‌نمایش گزارش آماده ارسال</h3>
+        </div>
+        <button id="closeModalBtn" type="button" class="text-slate-400 hover:text-white p-1.5 rounded-lg hover:bg-slate-800 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <!-- متن گزارش -->
+      <div class="p-4 sm:p-5 overflow-y-auto flex-1">
+        <pre id="reportOutput" class="whitespace-pre-wrap break-words font-vazir text-sm leading-relaxed text-slate-200 bg-slate-950 border border-slate-800 rounded-xl p-4 select-all"></pre>
+      </div>
+
+      <!-- دکمه‌های ارسال و کپی -->
+      <div class="p-4 sm:p-5 border-t border-slate-800 bg-slate-900 space-y-2.5">
+        <button id="copyBtn" type="button"
+          class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-3 px-4 rounded-xl transition flex items-center justify-center gap-2">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
+          <span id="copyBtnText">کپی متن گزارش</span>
+        </button>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <a id="whatsappLink" href="#" target="_blank" rel="noopener noreferrer"
+            class="bg-[#25D366]/15 hover:bg-[#25D366]/25 border border-[#25D366]/40 text-[#4ade80] font-semibold py-3 px-3 rounded-xl transition flex items-center justify-center gap-2 text-sm">
+            <span>ارسال در واتساپ</span>
+          </a>
+          <a id="telegramLink" href="#" target="_blank" rel="noopener noreferrer"
+            class="bg-[#229ED9]/15 hover:bg-[#229ED9]/25 border border-[#229ED9]/40 text-[#38bdf8] font-semibold py-3 px-3 rounded-xl transition flex items-center justify-center gap-2 text-sm">
+            <span>ارسال در تلگرام</span>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // تنظیمات اختصاصی مربی (اختیاری)
+    // اگر می‌خواهید لینک‌ها مستقیم به پیوی خودتان بروند، اینجا را پر کنید:
+    // =========================================================================
+    const COACH_WHATSAPP = "989141420369"; // شماره واتساپ بدون + و با کد کشور
+    const COACH_TELEGRAM = "AryaSeye"; // آیدی تلگرام بدون @
+
+    // تنظیم خودکار تاریخ امروز به فارسی
+    const reportDateInput = document.getElementById('reportDate');
+    try {
+      reportDateInput.value = new Intl.DateTimeFormat('fa-IR').format(new Date());
+    } catch (e) {
+      reportDateInput.value = new Date().toLocaleDateString('fa-IR');
+    }
+
+    // محاسبه زنده تغییر وزن
+    const startWeightInput = document.getElementById('startWeight');
+    const currentWeightInput = document.getElementById('currentWeight');
+    const weightDiffValue = document.getElementById('weightDiffValue');
+
+    function updateWeightDiff() {
+      const start = parseFloat(startWeightInput.value);
+      const current = parseFloat(currentWeightInput.value);
+
+      if (isNaN(start) || isNaN(current)) {
+        weightDiffValue.textContent = '—';
+        weightDiffValue.className = 'text-sm font-bold text-slate-400';
+        return;
+      }
+
+      const diff = (current - start).toFixed(1);
+      if (diff > 0) {
+        weightDiffValue.textContent = `+${diff} کیلوگرم`;
+        weightDiffValue.className = 'text-sm font-extrabold text-emerald-400';
+      } else if (diff < 0) {
+        weightDiffValue.textContent = `${diff} کیلوگرم`;
+        weightDiffValue.className = 'text-sm font-extrabold text-amber-400';
+      } else {
+        weightDiffValue.textContent = '۰.۰ کیلوگرم (بدون تغییر)';
+        weightDiffValue.className = 'text-sm font-extrabold text-slate-200';
+      }
+    }
+    startWeightInput.addEventListener('input', updateWeightDiff);
+    currentWeightInput.addEventListener('input', updateWeightDiff);
+
+    // به‌روزرسانی زنده اسلایدر پایبندی به تغذیه
+    const nutritionSlider = document.getElementById('nutritionSlider');
+    const nutritionBadge = document.getElementById('nutritionBadge');
+    nutritionSlider.addEventListener('input', () => {
+      nutritionBadge.textContent = `${nutritionSlider.value}%`;
+    });
+
+    // به‌روزرسانی زنده اسلایدر ساعت خواب
+    const sleepSlider = document.getElementById('sleepSlider');
+    const sleepBadge = document.getElementById('sleepBadge');
+    sleepSlider.addEventListener('input', () => {
+      sleepBadge.textContent = `${sleepSlider.value} ساعت`;
+    });
+
+    // نمایش/مخفی کردن فیلد محل درد
+    const sorenessRadios = document.querySelectorAll('input[name="soreness"]');
+    const painLocationWrapper = document.getElementById('painLocationWrapper');
+    const painLocationInput = document.getElementById('painLocation');
+
+    sorenessRadios.forEach(radio => {
+      radio.addEventListener('change', () => {
+        if (radio.value === 'درد مفصل یا فشار غیرعادی' && radio.checked) {
+          painLocationWrapper.classList.remove('hidden');
+          painLocationInput.focus();
+        } else {
+          painLocationWrapper.classList.add('hidden');
+          painLocationInput.value = '';
+        }
+      });
+    });
+
+    // نمایش پیام خطای موقت (بدون alert)
+    const validationToast = document.getElementById('validationToast');
+    const validationToastText = document.getElementById('validationToastText');
+    let toastTimer;
+
+    function showToast(message) {
+      validationToastText.textContent = message;
+      validationToast.classList.remove('hidden');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        validationToast.classList.add('hidden');
+      }, 3000);
+    }
+
+    // گرفتن مقدار گزینه رادیویی انتخاب‌شده
+    function getRadioValue(name) {
+      const checked = document.querySelector(`input[name="${name}"]:checked`);
+      return checked ? checked.value : 'ثبت نشده';
+    }
+
+    // مدیریت ارسال فرم و ساخت متن گزارش
+    const form = document.getElementById('checkinForm');
+    const previewModal = document.getElementById('previewModal');
+    const reportOutput = document.getElementById('reportOutput');
+    const whatsappLink = document.getElementById('whatsappLink');
+    const telegramLink = document.getElementById('telegramLink');
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault();
+
+      const name = document.getElementById('clientName').value.trim();
+      if (!name) {
+        showToast('لطفاً نام و نام خانوادگی خود را وارد کنید.');
+        document.getElementById('clientName').focus();
+        return;
+      }
+
+      const date = reportDateInput.value.trim() || 'ثبت نشده';
+      const week = document.getElementById('weekNumber').value || '۱';
+      const goal = getRadioValue('goal');
+
+      const startW = startWeightInput.value.trim();
+      const currentW = currentWeightInput.value.trim();
+      let weightDiffText = 'ثبت نشده';
+      if (startW && currentW) {
+        const d = (parseFloat(currentW) - parseFloat(startW)).toFixed(1);
+        weightDiffText = d > 0 ? `+${d} کیلوگرم` : `${d} کیلوگرم`;
+      }
+
+      const photos = getRadioValue('photos');
+      const nutritionPercent = nutritionSlider.value;
+      const appetite = getRadioValue('appetite');
+      const nutritionChallenge = document.getElementById('nutritionChallenge').value.trim() || 'موردی ثبت نشد';
+
+      const sessions = document.getElementById('sessionsCompleted').value;
+      const workoutQuality = getRadioValue('workoutQuality');
+      const workoutChallenge = document.getElementById('workoutChallenge').value.trim() || 'موردی ثبت نشد';
+
+      const sleepHours = sleepSlider.value;
+      const sleepQuality = getRadioValue('sleepQuality');
+      const soreness = getRadioValue('soreness');
+      const painLoc = painLocationInput.value.trim();
+      const sorenessFull = (soreness === 'درد مفصل یا فشار غیرعادی' && painLoc)
+        ? `${soreness} (محل: ${painLoc})`
+        : soreness;
+
+      const message = document.getElementById('clientMessage').value.trim() || 'ندارد';
+
+      const reportText = [
+        `📋 *گزارش هفتگی شاگرد (Check-in)*`,
+        `━━━━━━━━━━━━━━`,
+        `👤 *نام و نام خانوادگی:* ${name}`,
+        `📅 *تاریخ:* ${date}`,
+        `🗓 *هفته برنامه:* هفته ${week}`,
+        `🎯 *هدف فعلی:* ${goal}`,
+        ``,
+        `⚖️ *وزن و تغییرات ظاهری*`,
+        `• وزن ابتدای هفته: ${startW ? startW + ' کیلوگرم' : 'ثبت نشده'}`,
+        `• وزن فعلی: ${currentW ? currentW + ' کیلوگرم' : 'ثبت نشده'}`,
+        `• تغییر وزن: ${weightDiffText}`,
+        `• عکس‌های چک‌آپ: ${photos}`,
+        ``,
+        `🍽 *پایبندی به تغذیه*`,
+        `• درصد پایبندی به کالری/ماکرو: ${nutritionPercent}%`,
+        `• وضعیت اشتها: ${appetite}`,
+        `• چالش تغذیه: ${nutritionChallenge}`,
+        ``,
+        `🏋️ *تمرین و کیفیت جلسات*`,
+        `• جلسات انجام‌شده: ${sessions} جلسه`,
+        `• کیفیت و پیشرفت وزنه‌ها: ${workoutQuality}`,
+        `• چالش تمرینی/دستگاه: ${workoutChallenge}`,
+        ``,
+        `😴 *ریکاوری، خواب و وضعیت بدن*`,
+        `• میانگین خواب شبانه: ${sleepHours} ساعت`,
+        `• کیفیت خواب و سرحالی: ${sleepQuality}`,
+        `• وضعیت کوفتگی/مفاصل: ${sorenessFull}`,
+        ``,
+        `💬 *پیام برای مربی:*`,
+        `${message}`
+      ].join('\n');
+
+      reportOutput.textContent = reportText;
+
+      const encodedText = encodeURIComponent(reportText);
+      if (COACH_WHATSAPP) {
+        whatsappLink.href = `https://wa.me/${COACH_WHATSAPP}?text=${encodedText}`;
+      } else {
+        whatsappLink.href = `https://wa.me/?text=${encodedText}`;
+      }
+
+      if (COACH_TELEGRAM) {
+        telegramLink.href = `https://t.me/${COACH_TELEGRAM}?text=${encodedText}`;
+      } else {
+        telegramLink.href = `https://t.me/share/url?url=&text=${encodedText}`;
+      }
+
+      previewModal.classList.remove('hidden');
+    });
+
+    // بستن مودال
+    const closeModalBtn = document.getElementById('closeModalBtn');
+    closeModalBtn.addEventListener('click', () => {
+      previewModal.classList.add('hidden');
+    });
+    previewModal.addEventListener('click', (e) => {
+      if (e.target === previewModal) {
+        previewModal.classList.add('hidden');
+      }
+    });
+
+    // دکمه کپی متن با سازگاری کامل با iframe
+    const copyBtn = document.getElementById('copyBtn');
+    const copyBtnText = document.getElementById('copyBtnText');
+    copyBtn.addEventListener('click', () => {
+      const text = reportOutput.textContent;
+      const tempTextArea = document.createElement('textarea');
+      tempTextArea.value = text;
+      document.body.appendChild(tempTextArea);
+      tempTextArea.select();
+      try {
+        document.execCommand('copy');
+        copyBtnText.textContent = 'کپی شد! ✅';
+        setTimeout(() => {
+          copyBtnText.textContent = 'کپی متن گزارش';
+        }, 2000);
+      } catch (err) {
+        showToast('امکان کپی خودکار نبود؛ متن را دستی انتخاب و کپی کنید.');
+      }
+      document.body.removeChild(tempTextArea);
+    });
+
+    // پاک کردن فرم
+    const resetBtn = document.getElementById('resetBtn');
+    resetBtn.addEventListener('click', () => {
+      form.reset();
+      try {
+        reportDateInput.value = new Intl.DateTimeFormat('fa-IR').format(new Date());
+      } catch (e) {
+        reportDateInput.value = new Date().toLocaleDateString('fa-IR');
+      }
+      nutritionBadge.textContent = '80%';
+      sleepBadge.textContent = '۷.۵ ساعت';
+      painLocationWrapper.classList.add('hidden');
+      updateWeightDiff();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+  </script>
+</body>
+</html>
